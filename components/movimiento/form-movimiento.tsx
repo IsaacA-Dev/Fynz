@@ -10,15 +10,12 @@ import { Select } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useToast } from '@/components/ui/toast'
+import { useAcciones } from '@/components/acciones/acciones-provider'
 import {
-  crearCategoria,
-  eliminarCategoria,
-  listarCategorias,
-  registrarMovimiento,
-  renombrarCategoria,
+  CATEGORIAS_SUGERIDAS,
+  normalizarNombreCategoria,
   type CategoriaConUsos,
-} from '@/lib/acciones-servidor'
-import { CATEGORIAS_SUGERIDAS, normalizarNombreCategoria } from '@/lib/categorias'
+} from '@/lib/categorias'
 import { parseCentavos } from '@/lib/dinero'
 import { impactoCompra, type ImpactoCompra } from '@/lib/simulador'
 import { formatearDinero, formatearFecha } from '@/lib/utils/format'
@@ -98,6 +95,13 @@ export function FormMovimiento({
   const [confirmandoEliminar, setConfirmandoEliminar] = useState<CategoriaConUsos | null>(null)
   const [loading, setLoading] = useState(false)
   const { addToast } = useToast()
+  const {
+    crearCategoria,
+    eliminarCategoria,
+    listarCategorias,
+    registrarMovimiento,
+    renombrarCategoria,
+  } = useAcciones()
 
   const esEgreso = tipo === 'egreso'
   const cuentaSeleccionada = cuentas.find((c) => c.cuenta_id === Number(cuentaId))
@@ -117,7 +121,7 @@ export function FormMovimiento({
     return () => {
       activo = false
     }
-  }, [])
+  }, [listarCategorias])
 
   let montoCentavos = 0
   try {

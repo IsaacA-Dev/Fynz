@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useToast } from '@/components/ui/toast'
-import { guardarMontoManualTarjeta } from '@/lib/acciones-servidor'
+import { useAcciones } from '@/components/acciones/acciones-provider'
 import { centavosACadena, parseCentavos } from '@/lib/dinero'
 import { formatearDinero, formatearFecha } from '@/lib/utils/format'
 import type { ProximoPago } from '@/lib/acciones'
@@ -24,6 +24,7 @@ export function FormMontoTarjeta({ pago, onClose }: FormMontoTarjetaProps) {
   )
   const [loading, setLoading] = useState(false)
   const { addToast } = useToast()
+  const { guardarMontoManualTarjeta } = useAcciones()
 
   let montoCentavos = 0
   try {

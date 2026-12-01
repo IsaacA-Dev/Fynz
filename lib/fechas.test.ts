@@ -7,6 +7,7 @@ import {
   fechaPagoTarjeta,
   formatearFecha,
   hoyLocal,
+  mesHace,
   siguienteDiaCobro,
   sumarDias,
 } from './fechas'
@@ -41,6 +42,17 @@ describe('día numérico', () => {
   test('esAnteriorOIgual incluye igualdad', () => {
     expect(esAnteriorOIgual('2026-03-11', '2026-03-11')).toBe(true)
     expect(esAnteriorOIgual('2026-03-12', '2026-03-11')).toBe(false)
+  })
+})
+
+describe('mesHace', () => {
+  test('retrocede meses dentro del mismo año', () => {
+    expect(mesHace('2026-03-15', 2)).toBe('2026-01-01')
+  })
+
+  test('cruza el año correctamente', () => {
+    expect(mesHace('2026-01-10', 1)).toBe('2025-12-01')
+    expect(mesHace('2026-02-01', 13)).toBe('2025-01-01')
   })
 })
 

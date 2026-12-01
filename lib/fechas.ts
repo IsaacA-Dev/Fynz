@@ -157,6 +157,15 @@ export function formatearFecha(fecha: string): string {
   return `${partes.dia} ${MESES_CORTOS[partes.mes - 1]}`
 }
 
+/** Primer día del mes `meses` atrás, útil para ventanas de análisis. */
+export function mesHace(fecha: string, meses: number): string {
+  const [anio, mes] = fecha.split('-').map((p) => Number.parseInt(p, 10))
+  const indice = anio * 12 + (mes - 1) - meses
+  const anioInicio = Math.floor(indice / 12)
+  const mesInicio = (indice % 12) + 1
+  return `${anioInicio}-${String(mesInicio).padStart(2, '0')}-01`
+}
+
 export function diasEntre(a: string, b: string): number {
   const pa = descomponer(a.trim().slice(0, 10))
   const pb = descomponer(b.trim().slice(0, 10))

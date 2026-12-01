@@ -9,7 +9,7 @@ import { Select } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useToast } from '@/components/ui/toast'
-import { transferir } from '@/lib/acciones-servidor'
+import { useAcciones } from '@/components/acciones/acciones-provider'
 import { formatearDinero } from '@/lib/utils/format'
 import { parseCentavos } from '@/lib/dinero'
 import type { Cuenta } from '@/lib/acciones'
@@ -26,6 +26,7 @@ export function FormTransferencia({ cuentas, onClose }: FormTransferenciaProps) 
   const [confirmando, setConfirmando] = useState(false)
   const [loading, setLoading] = useState(false)
   const { addToast } = useToast()
+  const { transferir } = useAcciones()
 
   // Solo dinero líquido (efectivo y débito): las tarjetas no participan.
   const cuentasLiquidas = cuentas.filter((c) => c.metodo !== 'credito')

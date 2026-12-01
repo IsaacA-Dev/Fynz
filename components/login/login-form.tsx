@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowRight } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -244,6 +246,17 @@ export function LoginForm() {
               {recuperando ? "Enviando…" : "¿Olvidaste tu contraseña?"}
             </button>
           ))}
+
+        <div className="mt-1 flex w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1 border-t border-line pt-3 text-xs">
+          <span className="text-fg-subtle">¿Solo quieres ver?</span>
+          <Link
+            href="/demo"
+            className="inline-flex items-center gap-1 font-medium text-brand transition-colors hover:text-brand-hover"
+          >
+            Probar demo sin cuenta
+            <ArrowRight className="size-3" aria-hidden />
+          </Link>
+        </div>
       </CardFooter>
     </Card>
   );

@@ -4,6 +4,7 @@ import {
   aDiaNumero,
   desdeFecha,
   descomponer,
+  diaValido,
   esAtrasado,
   fechaClamp,
   formatearFecha,
@@ -66,6 +67,27 @@ function generarCortes(
   }
 
   return cortes
+}
+
+/**
+ * Corte más reciente que ya ocurrió (o el de hoy). Es una fecha de
+ * calendario: no depende de zona horaria ni de la hora del servidor.
+ */
+export function ultimoCorteTarjeta(diaCorte: number, hoy: string): string {
+  if (!diaValido(diaCorte)) return hoy
+  const base = descomponer(hoy)
+  if (!base) return hoy
+
+  let corte = fechaClamp(base.anio, base.mes, diaCorte)
+  if (aDiaNumero(desdeFecha(corte.anio, corte.mes, corte.dia)) > aDiaNumero(hoy)) {
+    const anterior =
+      base.mes === 1
+        ? { anio: base.anio - 1, mes: 12 }
+        : { anio: base.anio, mes: base.mes - 1 }
+    corte = fechaClamp(anterior.anio, anterior.mes, diaCorte)
+  }
+
+  return desdeFecha(corte.anio, corte.mes, corte.dia)
 }
 
 function fechaPagoDeCorte(
