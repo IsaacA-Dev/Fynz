@@ -249,14 +249,14 @@ describe('alertas de domiciliados', () => {
 
 describe('alertas de domiciliados con horizonte', () => {
   const HOY = '2026-03-10'
-  const LIMITE = '2026-03-17'
+  const LIMITE = '2026-04-09' // Horizonte Auto por defecto: 30 días
 
-  test('ignora un domiciliado posterior al próximo ingreso', () => {
+  test('ignora un domiciliado posterior al horizonte', () => {
     const cuentas = [cuenta({ cuenta_id: 5, saldo: 500 })]
     const pagos = [
       pago({
         monto: 600,
-        fecha_vencimiento: '2026-03-25',
+        fecha_vencimiento: '2026-04-20',
         domiciliado: true,
         cuenta_id: 5,
       }),
@@ -265,7 +265,7 @@ describe('alertas de domiciliados con horizonte', () => {
     expect(detectarAlertas(cuentas, pagos, LIMITE, HOY)).toHaveLength(0)
   })
 
-  test('alerta un domiciliado antes del próximo ingreso si no alcanza', () => {
+  test('alerta un domiciliado dentro del horizonte si no alcanza', () => {
     const cuentas = [cuenta({ cuenta_id: 5, saldo: 500 })]
     const pagos = [
       pago({
@@ -281,8 +281,23 @@ describe('alertas de domiciliados con horizonte', () => {
     expect(alertas[0].faltante).toBe(100)
   })
 
-  test('alerta un domiciliado vencido aunque el horizonte sea futuro', () => {
+  test('incluye un domiciliado que vence justo en la fecha límite', () => {
     const cuentas = [cuenta({ cuenta_id: 5, saldo: 500 })]
+    const pagos = [
+      pago({
+        monto: 600,
+        fecha_vencimiento: LIMITE,
+        domiciliado: true,
+        cuenta_id: 5,
+      }),
+    ]
+
+    expect(detectarAlertas(cuentas, pagos, LIMITE, HOY)).toHaveLength(1)
+  })
+
+  test('alerta un domiciliado vencido aunque la fecha límite sea anterior a hoy', () => {
+    const cuentas = [cuenta({ cuenta_id: 5, saldo: 500 })]
+    const limitePasado = '2026-03-01'
     const pagos = [
       pago({
         monto: 600,
@@ -292,10 +307,10 @@ describe('alertas de domiciliados con horizonte', () => {
       }),
     ]
 
-    expect(detectarAlertas(cuentas, pagos, LIMITE, HOY)).toHaveLength(1)
+    expect(detectarAlertas(cuentas, pagos, limitePasado, HOY)).toHaveLength(1)
   })
 
-  test('no acumula el pago lejano para hacer fallar el cercano', () => {
+  test('ignora el pago fuera del horizonte sin acumular su faltante', () => {
     const cuentas = [cuenta({ cuenta_id: 5, saldo: 500 })]
     const pagos = [
       pago({
@@ -308,7 +323,7 @@ describe('alertas de domiciliados con horizonte', () => {
       pago({
         proximo_pago_id: 2,
         monto: 600,
-        fecha_vencimiento: '2026-03-25',
+        fecha_vencimiento: '2026-04-20',
         domiciliado: true,
         cuenta_id: 5,
       }),

@@ -3,7 +3,7 @@ import type { Horizonte } from './horizonte'
 import { aCentavos } from './dinero'
 import { aDiaNumero, esAnteriorOIgual, hoyLocal } from './fechas'
 import { detectarAlertas } from './logica-financiera'
-import { calcularDisponible, limiteAlertasHorizonte } from './horizonte'
+import { calcularDisponible } from './horizonte'
 import { ciclosDeTarjeta } from './ciclos-tarjeta'
 
 export interface AlertaImpacto {
@@ -60,7 +60,7 @@ export function impactoCompra(opciones: {
     const alertas = detectarAlertas(
       cuentasSimuladas,
       opciones.pagos,
-      limiteAlertasHorizonte(opciones.horizonte, hoy),
+      opciones.horizonte.fechaLimite,
       hoy
     ).map((a) => ({
       descripcion: a.descripcion,
