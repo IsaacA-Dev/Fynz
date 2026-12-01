@@ -246,3 +246,89 @@ describe('alertas de domiciliados', () => {
     expect(detectarAlertas(cuentas, pagos)).toHaveLength(0)
   })
 })
+
+describe('alertas de domiciliados con horizonte', () => {
+  const HOY = '2026-03-10'
+  const LIMITE = '2026-04-09' // Horizonte Auto por defecto: 30 días
+
+  test('ignora un domiciliado posterior al horizonte', () => {
+    const cuentas = [cuenta({ cuenta_id: 5, saldo: 500 })]
+    const pagos = [
+      pago({
+        monto: 600,
+        fecha_vencimiento: '2026-04-20',
+        domiciliado: true,
+        cuenta_id: 5,
+      }),
+    ]
+
+    expect(detectarAlertas(cuentas, pagos, LIMITE, HOY)).toHaveLength(0)
+  })
+
+  test('alerta un domiciliado dentro del horizonte si no alcanza', () => {
+    const cuentas = [cuenta({ cuenta_id: 5, saldo: 500 })]
+    const pagos = [
+      pago({
+        monto: 600,
+        fecha_vencimiento: '2026-03-15',
+        domiciliado: true,
+        cuenta_id: 5,
+      }),
+    ]
+
+    const alertas = detectarAlertas(cuentas, pagos, LIMITE, HOY)
+    expect(alertas).toHaveLength(1)
+    expect(alertas[0].faltante).toBe(100)
+  })
+
+  test('incluye un domiciliado que vence justo en la fecha límite', () => {
+    const cuentas = [cuenta({ cuenta_id: 5, saldo: 500 })]
+    const pagos = [
+      pago({
+        monto: 600,
+        fecha_vencimiento: LIMITE,
+        domiciliado: true,
+        cuenta_id: 5,
+      }),
+    ]
+
+    expect(detectarAlertas(cuentas, pagos, LIMITE, HOY)).toHaveLength(1)
+  })
+
+  test('alerta un domiciliado vencido aunque la fecha límite sea anterior a hoy', () => {
+    const cuentas = [cuenta({ cuenta_id: 5, saldo: 500 })]
+    const limitePasado = '2026-03-01'
+    const pagos = [
+      pago({
+        monto: 600,
+        fecha_vencimiento: '2026-03-05',
+        domiciliado: true,
+        cuenta_id: 5,
+      }),
+    ]
+
+    expect(detectarAlertas(cuentas, pagos, limitePasado, HOY)).toHaveLength(1)
+  })
+
+  test('ignora el pago fuera del horizonte sin acumular su faltante', () => {
+    const cuentas = [cuenta({ cuenta_id: 5, saldo: 500 })]
+    const pagos = [
+      pago({
+        proximo_pago_id: 1,
+        monto: 400,
+        fecha_vencimiento: '2026-03-15',
+        domiciliado: true,
+        cuenta_id: 5,
+      }),
+      pago({
+        proximo_pago_id: 2,
+        monto: 600,
+        fecha_vencimiento: '2026-04-20',
+        domiciliado: true,
+        cuenta_id: 5,
+      }),
+    ]
+
+    expect(detectarAlertas(cuentas, pagos, LIMITE, HOY)).toHaveLength(0)
+  })
+})

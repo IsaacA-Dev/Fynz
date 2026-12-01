@@ -303,3 +303,93 @@ describe('impactoCompra — casos nulos', () => {
     ).toBeNull()
   })
 })
+
+describe('impactoCompra — alertas dentro del horizonte', () => {
+  const horizonteAuto = calcularHorizonte(
+    { proximoIngreso: null, preferido: null, preferidoFecha: null },
+    HOY
+  )
+
+  test('no alerta por un domiciliado posterior al horizonte', () => {
+    const cuentas = [cuenta({ cuenta_id: 1, saldo: 30000 })]
+    const pagos = [
+      pago({
+        monto: 20000,
+        fecha_vencimiento: '2026-04-20',
+        domiciliado: true,
+        cuenta_id: 1,
+      }),
+    ]
+
+    const resultado = impactoCompra({
+      monto: 25000,
+      cuentaId: 1,
+      cuentas,
+      pagos,
+      horizonte: horizonteAuto,
+      disponibleReal: 30000,
+      hoy: HOY,
+    })
+
+    expect(resultado?.tipo).toBe('liquido')
+    if (resultado?.tipo !== 'liquido') return
+    expect(resultado.alertas).toEqual([])
+  })
+
+  test('sí alerta si el domiciliado cae dentro del horizonte aunque falte más de una semana', () => {
+    const cuentas = [cuenta({ cuenta_id: 1, saldo: 30000 })]
+    const pagos = [
+      pago({
+        monto: 20000,
+        fecha_vencimiento: '2026-04-05',
+        domiciliado: true,
+        cuenta_id: 1,
+      }),
+    ]
+
+    const resultado = impactoCompra({
+      monto: 25000,
+      cuentaId: 1,
+      cuentas,
+      pagos,
+      horizonte: horizonteAuto,
+      disponibleReal: 30000,
+      hoy: HOY,
+    })
+
+    expect(resultado?.tipo).toBe('liquido')
+    if (resultado?.tipo !== 'liquido') return
+    expect(resultado.alertas).toHaveLength(1)
+    expect(resultado.alertas[0].faltante).toBe(15000)
+  })
+
+  test('no alerta por un domiciliado fuera de un horizonte manual', () => {
+    const cuentas = [cuenta({ cuenta_id: 1, saldo: 30000 })]
+    const pagos = [
+      pago({
+        monto: 20000,
+        fecha_vencimiento: '2026-04-01',
+        domiciliado: true,
+        cuenta_id: 1,
+      }),
+    ]
+    const horizonteQuince = calcularHorizonte(
+      { proximoIngreso: null, preferido: 15, preferidoFecha: null },
+      HOY
+    )
+
+    const resultado = impactoCompra({
+      monto: 25000,
+      cuentaId: 1,
+      cuentas,
+      pagos,
+      horizonte: horizonteQuince,
+      disponibleReal: 30000,
+      hoy: HOY,
+    })
+
+    expect(resultado?.tipo).toBe('liquido')
+    if (resultado?.tipo !== 'liquido') return
+    expect(resultado.alertas).toEqual([])
+  })
+})

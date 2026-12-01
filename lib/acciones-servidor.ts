@@ -780,7 +780,7 @@ export async function obtenerDatosDashboard(): Promise<DatosDashboard | null> {
       ...t,
       cuenta_nombre: nombrePorCuenta.get(t.cuenta_id) ?? 'Cuenta',
     })),
-    alertas: detectarAlertas(cuentas, pagosConNombre),
+    alertas: detectarAlertas(cuentas, pagosConNombre, horizonte.fechaLimite, hoy),
     vista: configuracion?.vista === 'escritorio' ? 'escritorio' : 'movil',
     widgetsActivos: sanearWidgetsActivos(configuracion?.widgets),
     categorias: Object.fromEntries(
