@@ -3,7 +3,7 @@
 import { headers } from 'next/headers'
 import { createServerSupabase } from './supabase/server'
 import { aCentavos } from './dinero'
-import { esAtrasado, hoyLocal } from './fechas'
+import { esAtrasado, hoyLocal, mesHace } from './fechas'
 import {
   compromisosDeseados,
   ciclosDeTarjeta,
@@ -81,14 +81,6 @@ async function registrarAuditoria(
   } catch {
     // La auditoría nunca debe impedir la operación principal.
   }
-}
-
-function mesHace(fecha: string, meses: number): string {
-  const [anio, mes] = fecha.split('-').map((p) => Number.parseInt(p, 10))
-  const indice = anio * 12 + (mes - 1) - meses
-  const anioInicio = Math.floor(indice / 12)
-  const mesInicio = (indice % 12) + 1
-  return `${anioInicio}-${String(mesInicio).padStart(2, '0')}-01`
 }
 
 function aEntero(values: unknown): number {
