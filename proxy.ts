@@ -3,9 +3,19 @@ import { type NextRequest, NextResponse } from 'next/server'
 
 // /recuperar debe ser público: el enlace de Supabase llega sin sesión
 // y la página canjea el código para crear la sesión de recuperación.
-const RUTAS_PUBLICAS = new Set(['/login', '/recuperar'])
+// /demo también es público y, a diferencia del resto, no debe tocar Supabase.
+const RUTAS_PUBLICAS = new Set(['/login', '/recuperar', '/demo'])
 
 export async function proxy(request: NextRequest) {
+  // La demo vive enteramente en memoria: se responde antes de crear el
+  // cliente de Supabase para no hacer lecturas de sesión ni gastar cuota.
+  const rutaDemo =
+    request.nextUrl.pathname === '/demo' ||
+    request.nextUrl.pathname === '/demo/'
+  if (rutaDemo) {
+    return NextResponse.next()
+  }
+
   const supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(

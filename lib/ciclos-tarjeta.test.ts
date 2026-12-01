@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { ciclosDeTarjeta, compromisosDeseados } from './ciclos-tarjeta'
+import {
+  ciclosDeTarjeta,
+  compromisosDeseados,
+  ultimoCorteTarjeta,
+} from './ciclos-tarjeta'
 import type { MovimientoTarjeta, TarjetaCiclos } from './ciclos-tarjeta'
 import type { TipoMovimiento } from './acciones'
 
@@ -254,5 +258,25 @@ describe('compromisosDeseados', () => {
     )
 
     expect(compromisosDeseados(ciclos, 'Visa', '2026-03-25')).toHaveLength(0)
+  })
+})
+
+describe('ultimoCorteTarjeta', () => {
+  test('usa el corte de hoy cuando coincide', () => {
+    expect(ultimoCorteTarjeta(20, '2026-03-20')).toBe('2026-03-20')
+  })
+
+  test('retrocede al mes anterior si el corte aún no llega', () => {
+    expect(ultimoCorteTarjeta(20, '2026-03-10')).toBe('2026-02-20')
+  })
+
+  test('ajusta días 29-31 en meses cortos sin desplazarse', () => {
+    expect(ultimoCorteTarjeta(31, '2026-03-10')).toBe('2026-02-28')
+    expect(ultimoCorteTarjeta(31, '2026-03-31')).toBe('2026-03-31')
+    expect(ultimoCorteTarjeta(31, '2028-02-29')).toBe('2028-02-29')
+  })
+
+  test('cruza el año correctamente', () => {
+    expect(ultimoCorteTarjeta(15, '2026-01-10')).toBe('2025-12-15')
   })
 })

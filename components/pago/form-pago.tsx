@@ -13,7 +13,7 @@ import {
   TabsTrigger,
 } from '@/components/ui/tabs'
 import { useToast } from '@/components/ui/toast'
-import { actualizarProximoPago, crearProximoPago } from '@/lib/acciones-servidor'
+import { useAcciones } from '@/components/acciones/acciones-provider'
 import { centavosACadena, parseCentavos } from '@/lib/dinero'
 import { FRECUENCIAS, type Frecuencia } from '@/lib/recurrencia'
 import type { Cuenta, ProximoPago } from '@/lib/acciones'
@@ -52,6 +52,7 @@ export function FormPago({ cuentas, pago, onClose }: FormPagoProps) {
   )
   const [loading, setLoading] = useState(false)
   const { addToast } = useToast()
+  const { actualizarProximoPago, crearProximoPago } = useAcciones()
 
   const esEdicion = pago != null
   const esMensual = frecuencia === 'mensual'

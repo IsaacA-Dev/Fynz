@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
-import { actualizarCuenta, crearCuenta } from '@/lib/acciones-servidor'
+import { useAcciones } from '@/components/acciones/acciones-provider'
 import { centavosACadena, parseCentavos } from '@/lib/dinero'
 import { METODO_LABELS, type Cuenta, type Metodo } from '@/lib/acciones'
 
@@ -41,6 +41,7 @@ export function FormCuenta({ cuenta, onClose }: FormCuentaProps) {
   )
   const [loading, setLoading] = useState(false)
   const { addToast } = useToast()
+  const { actualizarCuenta, crearCuenta } = useAcciones()
 
   const esCredito = metodo === 'credito'
 

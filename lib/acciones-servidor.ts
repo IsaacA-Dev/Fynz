@@ -3,35 +3,33 @@
 import { headers } from 'next/headers'
 import { createServerSupabase } from './supabase/server'
 import { aCentavos } from './dinero'
-import { diasEntre, esAtrasado, hoyLocal } from './fechas'
+import { esAtrasado, hoyLocal, mesHace } from './fechas'
 import {
   compromisosDeseados,
   ciclosDeTarjeta,
   type DatosGuardadosCiclo,
 } from './ciclos-tarjeta'
+import type { CategoriaConUsos, ResultadoCategoria } from './categorias'
+import { construirDatosDashboard, type ConfiguracionDashboard } from './dashboard'
 import type { FiltrosHistorial } from './historial'
-import { calcularDisponible, calcularHorizonte } from './horizonte'
 import {
   esFrecuenciaProximoIngreso,
-  siguienteFechaProximoIngreso,
   type FrecuenciaProximoIngreso,
 } from './proximo-ingreso'
-import {
-  calcularSaldos,
-  detectarAlertas,
-} from './logica-financiera'
+import { calcularSaldos } from './logica-financiera'
 import { esFrecuencia, esRecurrente, fechaInicialPago, type Frecuencia } from './recurrencia'
 import { agregarFlujoMensual, sanearWidgetsActivos } from './tablero'
 import type {
   Cuenta,
   DatosDashboard,
+  DatosPuestaAlDia,
   Metodo,
   ProximoPago,
+  Respuesta,
+  RespuestaPuestaAlDia,
   TipoMovimiento,
   Transaccion,
 } from './acciones'
-
-export type Respuesta = { ok: true } | { ok: false; error: string }
 
 type Cliente = Awaited<ReturnType<typeof createServerSupabase>>
 
@@ -83,14 +81,6 @@ async function registrarAuditoria(
   } catch {
     // La auditoría nunca debe impedir la operación principal.
   }
-}
-
-function mesHace(fecha: string, meses: number): string {
-  const [anio, mes] = fecha.split('-').map((p) => Number.parseInt(p, 10))
-  const indice = anio * 12 + (mes - 1) - meses
-  const anioInicio = Math.floor(indice / 12)
-  const mesInicio = (indice % 12) + 1
-  return `${anioInicio}-${String(mesInicio).padStart(2, '0')}-01`
 }
 
 function aEntero(values: unknown): number {
@@ -543,16 +533,6 @@ export async function listarCuentasHistorial(): Promise<
   }))
 }
 
-export interface CategoriaConUsos {
-  categoria_id: number
-  nombre: string
-  usos: number
-}
-
-export type ResultadoCategoria =
-  | { ok: true; categoriaId?: number }
-  | { ok: false; error: string }
-
 export async function listarCategorias(): Promise<CategoriaConUsos[]> {
   const cliente = await clienteAutenticado()
   if (!cliente) return []
@@ -724,7 +704,7 @@ export async function obtenerDatosDashboard(): Promise<DatosDashboard | null> {
     cliente.from('cuenta').select('cuenta_id, nombre').eq('usuario_id', usuarioId),
   ])
 
-  const configuracion = respuestaConfig.data as {
+  const configuracionRaw = respuestaConfig.data as {
     vista?: string | null
     widgets?: unknown
     proximo_ingreso?: string | null
@@ -734,82 +714,56 @@ export async function obtenerDatosDashboard(): Promise<DatosDashboard | null> {
     actualizado?: string | null
   } | null
 
-  const pagosVisibles = pagos.filter((p) => !(p.es_tarjeta && p.monto <= 0))
+  const configuracion: ConfiguracionDashboard | null = configuracionRaw
+    ? {
+        vista: configuracionRaw.vista,
+        widgets: configuracionRaw.widgets,
+        proximoIngreso: configuracionRaw.proximo_ingreso,
+        frecuenciaProximoIngreso:
+          configuracionRaw.frecuencia_proximo_ingreso,
+        horizontePreferido: configuracionRaw.horizonte_preferido,
+        horizonteFecha: configuracionRaw.horizonte_fecha,
+        actualizado: configuracionRaw.actualizado,
+      }
+    : null
 
-  const nombrePorCuenta = new Map(
-    (respuestaNombres.data ?? []).map((c: { cuenta_id: number; nombre: string }) => [
-      c.cuenta_id,
-      c.nombre,
-    ])
+  const nombresCuenta = new Map(
+    (respuestaNombres.data ?? []).map(
+      (cuenta: { cuenta_id: number; nombre: string }) => [
+        cuenta.cuenta_id,
+        cuenta.nombre,
+      ]
+    )
   )
 
-  const pagosConNombre = pagosVisibles.map((p) => ({
-    ...p,
-    cuenta_nombre:
-      p.cuenta_id != null
-        ? (nombrePorCuenta.get(p.cuenta_id) ?? 'Cuenta')
-        : null,
-  }))
-
-  const hoy = hoyLocal()
-  const frecuenciaProximoIngreso: FrecuenciaProximoIngreso =
-    esFrecuenciaProximoIngreso(configuracion?.frecuencia_proximo_ingreso)
-      ? configuracion.frecuencia_proximo_ingreso
-      : 'unica'
-  const proximoIngreso = siguienteFechaProximoIngreso(
-    configuracion?.proximo_ingreso ?? null,
-    frecuenciaProximoIngreso,
-    hoy
-  )
-
-  const horizonte = calcularHorizonte(
-    {
-      proximoIngreso,
-      preferido: configuracion?.horizonte_preferido ?? null,
-      preferidoFecha: configuracion?.horizonte_fecha ?? null,
-    },
-    hoy
-  )
-
-  const resultado = calcularDisponible(cuentas, pagosConNombre, horizonte, hoy)
-
-  return {
+  return construirDatosDashboard({
     cuentas,
-    pagos: pagosConNombre,
-    movimientos: movimientos.map((t) => ({
-      ...t,
-      cuenta_nombre: nombrePorCuenta.get(t.cuenta_id) ?? 'Cuenta',
-    })),
-    alertas: detectarAlertas(cuentas, pagosConNombre, horizonte.fechaLimite, hoy),
-    vista: configuracion?.vista === 'escritorio' ? 'escritorio' : 'movil',
-    widgetsActivos: sanearWidgetsActivos(configuracion?.widgets),
-    categorias: Object.fromEntries(
-      (respuestaAnalitica[1].data ?? []).map((c: { categoria_id: number; nombre: string }) => [
-        String(c.categoria_id),
-        c.nombre,
-      ])
+    pagos,
+    movimientos,
+    nombresCuenta,
+    categorias: (respuestaAnalitica[1].data ?? []).map(
+      (categoria: { categoria_id: number; nombre: string }) => ({
+        categoria_id: categoria.categoria_id,
+        nombre: categoria.nombre,
+      })
     ),
     movimientosAnalitica: (respuestaAnalitica[0].data ?? []).map(
-      (m: { tipo: string; monto: number; fecha: string; categoria_id: number | null }) => ({
-        tipo: m.tipo as TipoMovimiento,
-        monto: aEntero(m.monto),
-        fecha: m.fecha,
-        categoria_id: m.categoria_id ?? null,
+      (movimiento: {
+        tipo: string
+        monto: number
+        fecha: string
+        categoria_id: number | null
+      }) => ({
+        tipo: movimiento.tipo as TipoMovimiento,
+        monto: aEntero(movimiento.monto),
+        fecha: movimiento.fecha,
+        categoria_id: movimiento.categoria_id ?? null,
       })
     ),
     flujoMensual,
-    dineroLiquido: resultado.disponible + resultado.totalIncluido,
-    totalPagos: resultado.totalIncluido,
-    disponibleReal: resultado.disponible,
-    horizonte,
-    presionFutura: resultado.presionFutura,
-    proximoIngreso,
-    frecuenciaProximoIngreso,
-    actualizado: configuracion?.actualizado ?? null,
-    desactualizado:
-      configuracion?.actualizado != null &&
-      diasEntre(configuracion.actualizado.slice(0, 10), hoy) > 7,
-  }
+    configuracion,
+    hoy: hoyLocal(),
+  })
   } catch (e) {
     logError({ accion: 'obtenerDatosDashboard' }, e)
     throw e
@@ -1176,18 +1130,6 @@ export async function liquidarPago(
     }
   })
 }
-
-export interface DatosPuestaAlDia {
-  ajustes: Array<{ cuentaId: number; saldoObjetivo: number }>
-  pagos: Array<{ pagoId: number; cuentaOrigen: number }>
-}
-
-export type RespuestaPuestaAlDia =
-  | {
-      ok: true
-      resumen: { cuentasAjustadas: number; pagosLiquidados: number }
-    }
-  | { ok: false; error: string }
 
 interface CuentaPuestaAlDiaServidor {
   cuenta_id: number

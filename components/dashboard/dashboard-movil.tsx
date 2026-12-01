@@ -1,10 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { History, Home, Plus, Receipt } from 'lucide-react'
 import { PagoRow } from '@/components/dashboard/rows/pago-row'
 import { MovimientoRow } from '@/components/dashboard/rows/movimiento-row'
-import { ProfileMenu } from '@/components/dashboard/profile-menu'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { BentoDashboard, type BentoDashboardProps } from '@/components/dashboard/bento-dashboard'
@@ -25,7 +24,11 @@ const FILTROS = [
 
 type FiltroHistorial = (typeof FILTROS)[number]['id']
 
-export function DashboardMovil(props: BentoDashboardProps) {
+interface DashboardMovilProps extends BentoDashboardProps {
+  perfil?: ReactNode
+}
+
+export function DashboardMovil({ perfil, ...props }: DashboardMovilProps) {
   const { datos, hoy } = props
   const [tab, setTab] = useState(0)
   const [filtro, setFiltro] = useState<FiltroHistorial>('todos')
@@ -53,9 +56,7 @@ export function DashboardMovil(props: BentoDashboardProps) {
     <main className="min-h-dvh bg-surface-muted pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <div className="mx-auto max-w-md">
         <header className="sticky top-0 z-30 grid select-none grid-cols-[2.5rem_1fr_2.5rem] items-center border-b border-line/60 bg-surface/85 px-6 pb-2 pt-[calc(1.5rem+env(safe-area-inset-top))] backdrop-blur-md">
-          <div className="flex justify-start">
-            <ProfileMenu />
-          </div>
+          <div className="flex justify-start">{perfil}</div>
           <h1 className="truncate text-center text-base font-semibold text-fg">
             {titulo}
           </h1>

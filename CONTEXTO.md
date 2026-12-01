@@ -243,7 +243,19 @@ El acceso es con correo y contraseña. Incluye:
 
 Si Supabase ya crea la sesión al registrarse, Fynz entra directamente al panel. Si la confirmación por correo está activa, muestra el aviso para revisar el buzón.
 
-### 4.12 Poner al día
+### 4.12 Modo demo
+
+`/demo` es una versión pública e interactiva de Fynz pensada para mostrar el producto sin crear una cuenta. No requiere sesión, no consulta Supabase y vive enteramente en memoria en el navegador.
+
+- Reutiliza el mismo Bento Grid, Hero de Disponible Real, Checklist semanal, Próximos pagos, Cuentas, Historial reciente, widgets y Simulador de compras de la app.
+- Usa las mismas funciones puras del dominio para saldos, horizontes, alertas de domiciliados, Disponible Real, presión futura, ciclos de tarjeta y simulador.
+- La semilla es determinista y relativa a la fecha local: cuentas de efectivo, débito y crédito; reservas semanales; pagos mensuales, quincenales y de tarjeta; una alerta de saldo insuficiente; pagos posteriores al horizonte y tres meses de historial.
+- El visitante puede cambiar el horizonte, registrar gastos, ingresos y transferencias, usar el simulador, liquidar pagos, administrar cuentas y categorías, poner al día, activar widgets y cambiar el tema.
+- Un banner superior indica que los datos son ficticios y ofrece **Reiniciar demo** y **Crear cuenta**. El reinicio vuelve a sembrar el escenario con la fecha actual.
+- La pestaña Historial de la navegación móvil y el enlace **Ver todo** del escritorio muestran el historial en memoria; no redirigen a `/historial`.
+- La fecha inicial se calcula en el servidor y se corrige en el navegador si la zona horaria local está en otro día, sin provocar desajustes de hidratación.
+
+### 4.13 Poner al día
 
 Cuando pasan días sin registrar movimientos, los saldos de Fynz dejan de reflejar la realidad. **Poner al día** permite reconciliar todo en un solo lugar sin borrar el historial.
 
@@ -262,7 +274,7 @@ El orden evita dobles conteos: el saldo escrito es el que queda después de los 
 
 ### 5.1 Pruebas automatizadas
 
-`bun test` cubre **159 pruebas en 15 archivos**, entre ellas:
+`bun test` cubre **226 pruebas en 21 archivos**, entre ellas:
 
 - Disponible Real y horizontes.
 - Transferencias y conservación de liquidez.
@@ -276,6 +288,7 @@ El orden evita dobles conteos: el saldo escrito es el que queda después de los 
 - Formato de dinero en centavos y fechas de calendario.
 - Widgets activos, distribución de la franja y compatibilidad de shapes.
 - Errores, logs y recuperación.
+- Demo: semilla relativa a la fecha, fechas de calendario, motor en memoria, coherencia de Disponible Real, alertas y presión futura, y reinicio del escenario.
 
 Los gates del proyecto son:
 

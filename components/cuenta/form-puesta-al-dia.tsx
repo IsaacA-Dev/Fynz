@@ -10,7 +10,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
-import { ponerAlDia } from '@/lib/acciones-servidor'
+import { useAcciones } from '@/components/acciones/acciones-provider'
 import {
   calcularPuestaAlDia,
   crearFilasCuentas,
@@ -58,6 +58,7 @@ export function FormPuestaAlDia({
   )
   const [loading, setLoading] = useState(false)
   const { addToast } = useToast()
+  const { ponerAlDia } = useAcciones()
 
   const cuentasLiquidas = cuentas.filter((cuenta) => cuenta.metodo !== 'credito')
 
