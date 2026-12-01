@@ -1,3 +1,13 @@
+export interface CategoriaConUsos {
+  categoria_id: number
+  nombre: string
+  usos: number
+}
+
+export type ResultadoCategoria =
+  | { ok: true; categoriaId?: number }
+  | { ok: false; error: string }
+
 export const CATEGORIAS_SUGERIDAS = [
   'Comida',
   'Servicios',

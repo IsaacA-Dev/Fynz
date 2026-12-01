@@ -1,3 +1,4 @@
+import type { CategoriaConUsos, ResultadoCategoria } from './categorias'
 import type { AlertaDomiciliado as Alerta } from './logica-financiera'
 import type { Horizonte } from './horizonte'
 import type { FrecuenciaProximoIngreso } from './proximo-ingreso'
@@ -86,3 +87,97 @@ export interface DatosDashboard {
 }
 
 export type MovimientoLista = Transaccion & { cuenta_nombre: string }
+
+export type Respuesta = { ok: true } | { ok: false; error: string }
+
+export interface DatosPuestaAlDia {
+  ajustes: Array<{ cuentaId: number; saldoObjetivo: number }>
+  pagos: Array<{ pagoId: number; cuentaOrigen: number }>
+}
+
+export type RespuestaPuestaAlDia =
+  | {
+      ok: true
+      resumen: { cuentasAjustadas: number; pagosLiquidados: number }
+    }
+  | { ok: false; error: string }
+
+export interface DatosProximoPago {
+  descripcion: string
+  monto: number
+  fechaVencimiento?: string | null
+  domiciliado: boolean
+  cuentaId?: number | null
+  frecuencia: Frecuencia
+  diaCobro?: number | null
+}
+
+/**
+ * Contrato de las operaciones que consume el panel. El dashboard autenticado
+ * lo resuelve con server actions; la demo lo resuelve con un motor en memoria.
+ */
+export interface AccionesFynz {
+  registrarMovimiento(datos: {
+    cuentaId: number
+    tipo: TipoMovimiento
+    monto: number
+    descripcion?: string
+    categoriaId?: number | null
+  }): Promise<Respuesta>
+  transferir(datos: {
+    cuentaOrigen: number
+    cuentaDestino: number
+    monto: number
+    origenNombre: string
+    destinoNombre: string
+  }): Promise<Respuesta>
+  crearCuenta(datos: {
+    nombre: string
+    metodo: Metodo
+    balanceInicial: number
+    diaCorte?: number | null
+    diaPago?: number | null
+    limite?: number | null
+  }): Promise<Respuesta>
+  actualizarCuenta(
+    cuentaId: number,
+    datos: {
+      nombre: string
+      metodo: Metodo
+      saldoObjetivo: number
+      diaCorte?: number | null
+      diaPago?: number | null
+      limite?: number | null
+    }
+  ): Promise<Respuesta>
+  eliminarCuenta(cuentaId: number): Promise<Respuesta>
+  crearProximoPago(datos: DatosProximoPago): Promise<Respuesta>
+  actualizarProximoPago(
+    pagoId: number,
+    datos: DatosProximoPago & { reprogramarFecha?: string | null }
+  ): Promise<Respuesta>
+  eliminarProximoPago(pagoId: number): Promise<Respuesta>
+  liquidarPago(
+    pagoId: number,
+    datos: { cuentaId: number; monto: number }
+  ): Promise<Respuesta>
+  ponerAlDia(datos: DatosPuestaAlDia): Promise<RespuestaPuestaAlDia>
+  guardarWidgetsActivos(activos: string[]): Promise<Respuesta>
+  guardarHorizonte(datos: {
+    preferido: number | null
+    fecha: string | null
+  }): Promise<Respuesta>
+  guardarProximoIngreso(
+    fecha: string | null,
+    frecuencia: FrecuenciaProximoIngreso
+  ): Promise<Respuesta>
+  guardarMontoManualTarjeta(
+    pagoId: number,
+    datos: { objetivoManual: number | null; minimo: number | null }
+  ): Promise<Respuesta>
+  adelantarPeriodo(pagoId: number): Promise<Respuesta>
+  listarCategorias(): Promise<CategoriaConUsos[]>
+  crearCategoria(nombre: string): Promise<ResultadoCategoria>
+  renombrarCategoria(categoriaId: number, nombre: string): Promise<Respuesta>
+  eliminarCategoria(categoriaId: number): Promise<Respuesta>
+}

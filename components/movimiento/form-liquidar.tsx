@@ -8,7 +8,7 @@ import { Select } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useToast } from '@/components/ui/toast'
-import { liquidarPago } from '@/lib/acciones-servidor'
+import { useAcciones } from '@/components/acciones/acciones-provider'
 import { centavosACadena, parseCentavos } from '@/lib/dinero'
 import { formatearDinero, formatearFecha } from '@/lib/utils/format'
 import type { Cuenta, ProximoPago } from '@/lib/acciones'
@@ -26,6 +26,7 @@ export function FormLiquidar({ pago, cuentas, onClose }: FormLiquidarProps) {
   const [montoTexto, setMontoTexto] = useState(centavosACadena(pago.monto))
   const [loading, setLoading] = useState(false)
   const { addToast } = useToast()
+  const { liquidarPago } = useAcciones()
 
   const cuentasLiquidas = cuentas.filter((c) => c.metodo !== 'credito')
 

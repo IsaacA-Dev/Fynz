@@ -53,6 +53,7 @@ export interface BentoDashboardProps {
   onAdelantarPago: (pago: ProximoPago) => void
   onPagarSemanal: (pago: ProximoPago, cuentaId: number) => Promise<boolean>
   onEditarWidgets: () => void
+  onVerHistorial?: () => void
 }
 
 export function BentoDashboard(props: BentoDashboardProps) {
@@ -482,19 +483,29 @@ function Cuentas(props: BentoDashboardProps) {
   )
 }
 
-function Historial({ datos }: BentoDashboardProps) {
+function Historial({ datos, onVerHistorial }: BentoDashboardProps) {
   return (
     <Card className="flex h-full flex-col p-4">
       <div className="flex items-center justify-between gap-2">
         <h4 className="text-eyebrow uppercase text-fg-subtle">
           Historial reciente
         </h4>
-        <Link
-          href="/historial"
-          className="text-xs font-medium text-brand transition-colors hover:text-brand-hover"
-        >
-          Ver todo
-        </Link>
+        {onVerHistorial ? (
+          <button
+            type="button"
+            onClick={onVerHistorial}
+            className="text-xs font-medium text-brand transition-colors hover:text-brand-hover"
+          >
+            Ver todo
+          </button>
+        ) : (
+          <Link
+            href="/historial"
+            className="text-xs font-medium text-brand transition-colors hover:text-brand-hover"
+          >
+            Ver todo
+          </Link>
+        )}
       </div>
 
       {datos.movimientos.length === 0 ? (
