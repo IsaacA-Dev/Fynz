@@ -123,28 +123,38 @@ function FormularioCredenciales({
   modo,
   email,
   password,
+  confirmacion = "",
   emailError,
   passwordError,
+  confirmacionError = "",
   errorFormulario,
   loading,
   verPassword,
+  verConfirmacion = false,
   onEmail,
   onPassword,
+  onConfirmacion,
   onTogglePassword,
+  onToggleConfirmacion,
   onSubmit,
   onRecuperar,
 }: {
   modo: "login" | "registro";
   email: string;
   password: string;
+  confirmacion?: string;
   emailError: string;
   passwordError: string;
+  confirmacionError?: string;
   errorFormulario: string;
   loading: boolean;
   verPassword: boolean;
+  verConfirmacion?: boolean;
   onEmail: (valor: string) => void;
   onPassword: (valor: string) => void;
+  onConfirmacion?: (valor: string) => void;
   onTogglePassword: () => void;
+  onToggleConfirmacion?: () => void;
   onSubmit: (evento: FormEvent) => void;
   onRecuperar?: () => void;
 }) {
@@ -219,6 +229,34 @@ function FormularioCredenciales({
           required
         />
       </FormField>
+
+      {!esLogin && onConfirmacion && onToggleConfirmacion && (
+        <FormField
+          label="Confirmar contraseña"
+          error={confirmacionError}
+          required
+          className="auth-field"
+        >
+          <Input
+            type={verConfirmacion ? "text" : "password"}
+            autoComplete="new-password"
+            placeholder="••••••••"
+            value={confirmacion}
+            onChange={(evento) => onConfirmacion(evento.target.value)}
+            minLength={6}
+            invalid={Boolean(confirmacionError)}
+            className="auth-input h-11"
+            trailingAction={
+              <BotonVerPassword
+                visible={verConfirmacion}
+                nombre="confirmación de contraseña"
+                onToggle={onToggleConfirmacion}
+              />
+            }
+            required
+          />
+        </FormField>
+      )}
 
       {esLogin && onRecuperar && (
         <div className="-mt-2 flex justify-end sm:-mt-1">
@@ -308,11 +346,14 @@ export function LoginForm() {
   const [modo, setModo] = useState<ModoAuth>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmacion, setConfirmacion] = useState("");
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [confirmacionError, setConfirmacionError] = useState("");
   const [errorFormulario, setErrorFormulario] = useState("");
   const [loading, setLoading] = useState(false);
   const [verPassword, setVerPassword] = useState(false);
+  const [verConfirmacion, setVerConfirmacion] = useState(false);
   const [recuperacionEnviada, setRecuperacionEnviada] = useState(false);
   const [registroPendiente, setRegistroPendiente] = useState(false);
   const [emailEnviado, setEmailEnviado] = useState("");
@@ -323,25 +364,30 @@ export function LoginForm() {
   const limpiarMensajes = () => {
     setEmailError("");
     setPasswordError("");
+    setConfirmacionError("");
     setErrorFormulario("");
   };
 
   const cambiarModo = (siguiente: ModoAuth) => {
     if (loading || siguiente === modo) return;
     setModo(siguiente);
+    setConfirmacion("");
     limpiarMensajes();
     setRecuperacionEnviada(false);
     setRegistroPendiente(false);
     setVerPassword(false);
+    setVerConfirmacion(false);
   };
 
   const volverALogin = () => {
     if (loading) return;
     setModo("login");
+    setConfirmacion("");
     limpiarMensajes();
     setRecuperacionEnviada(false);
     setRegistroPendiente(false);
     setVerPassword(false);
+    setVerConfirmacion(false);
     setEmailEnviado("");
   };
 
@@ -354,6 +400,13 @@ export function LoginForm() {
   const cambiarPassword = (valor: string) => {
     setPassword(valor);
     if (passwordError) setPasswordError("");
+    if (confirmacionError) setConfirmacionError("");
+    if (errorFormulario) setErrorFormulario("");
+  };
+
+  const cambiarConfirmacion = (valor: string) => {
+    setConfirmacion(valor);
+    if (confirmacionError) setConfirmacionError("");
     if (errorFormulario) setErrorFormulario("");
   };
 
@@ -364,6 +417,7 @@ export function LoginForm() {
     setErrorFormulario("");
     setEmailError("");
     setPasswordError("");
+    setConfirmacionError("");
 
     const emailNormalizado = normalizarEmail(email);
 
@@ -394,6 +448,11 @@ export function LoginForm() {
 
     if (password.length < 6) {
       setPasswordError("La contraseña debe tener al menos 6 caracteres.");
+      return;
+    }
+
+    if (modo === "registro" && password !== confirmacion) {
+      setConfirmacionError("Las contraseñas no coinciden.");
       return;
     }
 
@@ -437,6 +496,9 @@ export function LoginForm() {
 
         setEmailEnviado(emailNormalizado);
         setPassword("");
+        setConfirmacion("");
+        setVerPassword(false);
+        setVerConfirmacion(false);
         setRegistroPendiente(true);
       }
     } catch {
@@ -457,6 +519,7 @@ export function LoginForm() {
   const vistas: AuthView[] = [
     {
       id: "login",
+      order: 0,
       content: (
         <PanelAuth
           eyebrow="Acceso"
@@ -492,6 +555,7 @@ export function LoginForm() {
     },
     {
       id: "registro",
+      order: 1,
       content: (
         <PanelAuth
           eyebrow="Nueva cuenta"
@@ -511,14 +575,21 @@ export function LoginForm() {
             modo="registro"
             email={email}
             password={password}
+            confirmacion={confirmacion}
             emailError={emailError}
             passwordError={passwordError}
+            confirmacionError={confirmacionError}
             errorFormulario={errorFormulario}
             loading={loading}
             verPassword={verPassword}
+            verConfirmacion={verConfirmacion}
             onEmail={cambiarEmail}
             onPassword={cambiarPassword}
+            onConfirmacion={cambiarConfirmacion}
             onTogglePassword={() => setVerPassword((valor) => !valor)}
+            onToggleConfirmacion={() =>
+              setVerConfirmacion((valor) => !valor)
+            }
             onSubmit={handleSubmit}
           />
         </PanelAuth>
@@ -526,6 +597,7 @@ export function LoginForm() {
     },
     {
       id: "recuperar",
+      order: 2,
       content: (
         <PanelAuth
           eyebrow="Recuperación"
@@ -555,6 +627,7 @@ export function LoginForm() {
     },
     {
       id: "registro-pendiente",
+      order: 1,
       content: (
         <PanelAuth
           eyebrow="Casi listo"
@@ -593,6 +666,7 @@ export function LoginForm() {
     },
     {
       id: "recuperar-enviado",
+      order: 2,
       content: (
         <PanelAuth
           eyebrow="Recuperación"
