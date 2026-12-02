@@ -12,11 +12,19 @@ export interface InputProps
   extends InputHTMLAttributes<HTMLInputElement>,
     ControlVariantProps {
   leadingIcon?: ReactNode;
+  trailingAction?: ReactNode;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   function Input(
-    { className, variant = "boxed", invalid = false, leadingIcon, ...props },
+    {
+      className,
+      variant = "boxed",
+      invalid = false,
+      leadingIcon,
+      trailingAction,
+      ...props
+    },
     ref
   ) {
     const esUnderline = variant === "underline";
@@ -24,6 +32,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       controlVariants({ variant, invalid }),
       variant === "boxed" ? "h-10" : "",
       leadingIcon ? (variant === "boxed" ? "pl-10" : "pl-8") : "",
+      trailingAction ? (variant === "boxed" ? "pr-12" : "pr-8") : "",
       esUnderline ? "peer" : "",
       className
     );
@@ -37,18 +46,23 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       />
     );
 
-    if (esUnderline) {
-      return (
-        <div className="relative">
-          {leadingIcon && (
-            <span
-              aria-hidden
-              className="pointer-events-none absolute left-0 top-1/2 flex -translate-y-1/2 items-center text-fg-subtle"
-            >
-              {leadingIcon}
-            </span>
-          )}
-          {input}
+    if (!esUnderline && !leadingIcon && !trailingAction) return input;
+
+    return (
+      <div className="relative">
+        {leadingIcon && (
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute top-1/2 flex -translate-y-1/2 items-center text-fg-subtle",
+              esUnderline ? "left-0" : "left-3"
+            )}
+          >
+            {leadingIcon}
+          </span>
+        )}
+        {input}
+        {esUnderline && (
           <span
             aria-hidden
             className={cn(
@@ -56,21 +70,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               invalid ? "bg-danger" : "bg-brand"
             )}
           />
-        </div>
-      );
-    }
-
-    if (!leadingIcon) return input;
-
-    return (
-      <div className="relative">
-        <span
-          aria-hidden
-          className="pointer-events-none absolute left-3 top-1/2 flex -translate-y-1/2 items-center text-fg-subtle"
-        >
-          {leadingIcon}
-        </span>
-        {input}
+        )}
+        {trailingAction && (
+          <span className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center">
+            {trailingAction}
+          </span>
+        )}
       </div>
     );
   }

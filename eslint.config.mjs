@@ -14,6 +14,10 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Artefactos de exportaciones de Supabase SQL Editor / descargas
     "* Supabase_files/**",
+    // Herramientas locales de agentes y artefactos de QA visual
+    ".agents/**",
+    ".taste-skill/**",
+    ".playwright-mcp/**",
   ]),
 ]);
 
