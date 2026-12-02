@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -10,6 +11,7 @@ import { cn } from "@/lib/utils/cn";
 
 export interface AuthView {
   id: string;
+  order: number;
   content: ReactNode;
 }
 
@@ -21,12 +23,49 @@ export function AuthViews({
   views: AuthView[];
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState<number | null>(null);
+  const heightRef = useRef<number | null>(null);
   const previousActive = useRef(active);
+  const clipTimer = useRef<number | null>(null);
 
-  // La tarjeta sigue el alto real del panel activo, incluso cuando
-  // aparece un error o un estado de éxito dentro del mismo panel.
+  const [height, setHeight] = useState<number | null>(null);
+  const [clipping, setClipping] = useState(false);
+
+  const beginClip = useCallback(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    setClipping(true);
+    if (clipTimer.current !== null) {
+      window.clearTimeout(clipTimer.current);
+    }
+    clipTimer.current = window.setTimeout(() => {
+      setClipping(false);
+      clipTimer.current = null;
+    }, 360);
+  }, []);
+
   useEffect(() => {
+    return () => {
+      if (clipTimer.current !== null) {
+        window.clearTimeout(clipTimer.current);
+      }
+    };
+  }, []);
+
+  const activeOrder =
+    views.find((view) => view.id === active)?.order ?? 0;
+
+  // El alto sigue al panel activo. Si cambia el contenido o el estado,
+  // se recorta solo durante la transición para no cortar los focus rings.
+  useEffect(() => {
+    const changed = previousActive.current !== active;
+    previousActive.current = active;
+
+    if (changed) {
+      beginClip();
+    }
+
     const container = containerRef.current;
     const panel = container?.querySelector<HTMLElement>(
       `[data-auth-view="${active}"]`
@@ -35,37 +74,47 @@ export function AuthViews({
 
     const measure = () => {
       const next = Math.ceil(panel.getBoundingClientRect().height);
-      setHeight((previous) => (previous === next ? previous : next));
+      if (heightRef.current === next) return;
+
+      const firstMeasure = heightRef.current === null;
+      heightRef.current = next;
+      if (!firstMeasure) {
+        beginClip();
+      }
+      setHeight(next);
     };
 
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(panel);
+
+    if (changed) {
+      panel
+        .querySelector<HTMLElement>("[data-auth-focus]")
+        ?.focus({ preventScroll: true });
+    }
+
     return () => observer.disconnect();
-  }, [active]);
-
-  // Al cambiar de estado, el foco pasa al título del nuevo panel.
-  useEffect(() => {
-    const changed = previousActive.current !== active;
-    previousActive.current = active;
-    if (!changed) return;
-
-    const panel = containerRef.current?.querySelector<HTMLElement>(
-      `[data-auth-view="${active}"]`
-    );
-    panel
-      ?.querySelector<HTMLElement>("[data-auth-focus]")
-      ?.focus({ preventScroll: true });
-  }, [active]);
+  }, [active, beginClip]);
 
   return (
     <div
       ref={containerRef}
-      className="auth-transition relative overflow-hidden"
+      className={cn(
+        "auth-transition relative",
+        clipping && "overflow-hidden"
+      )}
       style={height === null ? undefined : { height }}
     >
       {views.map((view) => {
         const isActive = view.id === active;
+        const relative = view.order - activeOrder;
+        const horizontal =
+          relative > 0
+            ? "translate-x-3.5"
+            : relative < 0
+              ? "-translate-x-3.5"
+              : "translate-x-0";
 
         return (
           <div
@@ -74,10 +123,11 @@ export function AuthViews({
             aria-hidden={isActive ? undefined : true}
             inert={isActive ? undefined : true}
             className={cn(
-              "transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              "transition-[opacity,transform,translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              horizontal,
               isActive
-                ? "relative z-10 translate-y-0 opacity-100 delay-0"
-                : "pointer-events-none absolute inset-x-0 top-0 z-0 translate-y-1.5 opacity-0 delay-0 duration-200"
+                ? "relative z-10 opacity-100"
+                : "pointer-events-none absolute inset-x-0 top-0 z-0 opacity-0"
             )}
           >
             {view.content}
