@@ -1,15 +1,8 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowRight,
-  Eye,
-  EyeOff,
-  MailCheck,
-  Play,
-} from "lucide-react";
+import { Eye, EyeOff, MailCheck } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -709,31 +702,6 @@ export function LoginForm() {
   return (
     <Card className="w-full overflow-hidden border-line/90 bg-surface-raised shadow-lift">
       <AuthViews active={vistaActiva} views={vistas} />
-
-      <div className="border-t border-line/80 bg-surface-muted/50 p-1.5 sm:p-2">
-        <Link
-          href="/demo"
-          className="group flex min-h-12 items-center gap-3 rounded-panel px-2.5 py-2 transition-colors duration-200 hover:bg-brand-softer active:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/80 sm:min-h-14"
-        >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
-            <Play className="size-3.5 translate-x-px fill-current" aria-hidden />
-          </span>
-
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium text-fg">
-              Probar demo sin cuenta
-            </span>
-            <span className="block text-xs leading-relaxed text-fg-muted">
-              El panel completo, con datos de ejemplo.
-            </span>
-          </span>
-
-          <ArrowRight
-            className="size-4 shrink-0 text-fg-subtle transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-brand group-focus-visible:translate-x-0.5"
-            aria-hidden
-          />
-        </Link>
-      </div>
     </Card>
   );
 }
